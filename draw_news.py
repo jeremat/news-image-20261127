@@ -1,13 +1,22 @@
-"""Draw the 27 November 2026 front page, v1 (1024x1024) with PIL.
+"""Draw the 27 November 2026 front page, v2 (1024x1024) with PIL.
 
-v1: morning build, cut-off ~09:30 GMT. 32 stories, all happened or first
-reported on Friday 27 November 2026 (research in research-v1.md), 13 with
+v2: full-day build, cut-off ~17:30 GMT. 45 stories, all happened or first
+reported on Friday 27 November 2026 (research in research-v2.md), 13 with
 drawn illustrations, following the winning anatomy of the 24 Nov bounty
 (winner @sage-finch-75, 75.9%: 40 stories, 10 regions, 13 illustrated,
 UTC timeline, map, date check, OFFICIAL/REPORTED/CLAIM tags): masthead
 with counts, UTC timeline strip, region tabs, 3 big leads, 10 medium
 stories, an ALSO ON briefs list, a WHERE IT HAPPENED map, a numbers band
 and a DATE CHECK footer listing the big stories that are NOT from today.
+
+Changes vs v1 (32 stories): Bill 21 moves from a "rules today" brief to
+a medium with the outcome (largely upheld); a second cyber story joins
+as a medium (US Air Force Cloud One breach, Reuters exclusive); Duterte
+and Bills drop to briefs; 12 new briefs cover the afternoon (Russia's
+155-drone night, Venezuela repeal, Karachi toll, Lloyds outage, US trade
+deficit, ECB chief, Bangladesh unrest, Nvidia Blackwell in Shanghai,
+Strobe Talbott, EU tariff reply, DWP cyber incident, Zelenskyy food
+warning); US markets, oil and Spain briefs updated to their latest state.
 
 All artwork is drawn in code with PIL primitives — no photographs, no
 copied logos, no external assets. Deterministic: fixed text, fixed
@@ -279,11 +288,54 @@ def picto_ball(d, x0, y0, x1, y1):
            anchor="mm")
 
 
+def picto_scales(d, x0, y0, x1, y1):
+    u, v = x1 - x0, y1 - y0
+    d.rectangle([x0, y0, x1, y1], fill=(240, 238, 232))
+    cx = x0 + u * 0.5
+    d.line([cx, y0 + v * 0.20, cx, y0 + v * 0.88], fill=INK, width=3)
+    d.line([x0 + u * 0.18, y0 + v * 0.26, x0 + u * 0.82, y0 + v * 0.26],
+           fill=INK, width=3)
+    d.ellipse([cx - 5, y0 + v * 0.10, cx + 5, y0 + v * 0.20],
+              fill=(255, 214, 64), outline=INK, width=2)
+    for sx in (0.18, 0.82):
+        px = x0 + u * sx
+        d.line([px, y0 + v * 0.26, px - u * 0.09, y0 + v * 0.56],
+               fill=INK, width=2)
+        d.line([px, y0 + v * 0.26, px + u * 0.09, y0 + v * 0.56],
+               fill=INK, width=2)
+        d.chord([px - u * 0.09, y0 + v * 0.50, px + u * 0.09,
+                 y0 + v * 0.66], 0, 180, fill=(255, 214, 64), outline=INK)
+    d.line([x0 + u * 0.30, y0 + v * 0.88, x0 + u * 0.70, y0 + v * 0.88],
+           fill=INK, width=3)
+
+
+def picto_cloud(d, x0, y0, x1, y1):
+    u, v = x1 - x0, y1 - y0
+    d.rectangle([x0, y0, x1, y1], fill=(234, 240, 251))
+    cx, cy = x0 + u * 0.5, y0 + v * 0.40
+    d.ellipse([cx - u * 0.34, cy - v * 0.20, cx - u * 0.02, cy + v * 0.12],
+              fill=WHITE, outline=INK, width=2)
+    d.ellipse([cx - u * 0.14, cy - v * 0.32, cx + u * 0.22, cy + v * 0.08],
+              fill=WHITE, outline=INK, width=2)
+    d.ellipse([cx + u * 0.06, cy - v * 0.16, cx + u * 0.36, cy + v * 0.14],
+              fill=WHITE, outline=INK, width=2)
+    d.rectangle([cx - u * 0.32, cy, cx + u * 0.34, cy + v * 0.14],
+                fill=WHITE)
+    d.line([cx - u * 0.32, cy + v * 0.14, cx + u * 0.34, cy + v * 0.14],
+           fill=INK, width=2)
+    bx = cx + u * 0.05
+    d.polygon([(bx, cy + v * 0.12), (bx - u * 0.06, cy + v * 0.44),
+               (bx + u * 0.02, cy + v * 0.44), (bx - u * 0.02, cy + v * 0.68),
+               (bx + u * 0.10, cy + v * 0.30), (bx + u * 0.02, cy + v * 0.30)],
+              fill=(255, 193, 7), outline=INK)
+
+
 PICTOS = {"chart": picto_chart, "globe": picto_globe_heat,
           "flags_no": picto_flags_no, "tanker": picto_tanker,
           "cyber": picto_cyber, "ballot": picto_ballot, "bag": picto_bag,
           "coin": picto_coin, "jets": picto_jets, "blast": picto_blast,
-          "flags": picto_flags, "court": picto_court, "ball": picto_ball}
+          "flags": picto_flags, "court": picto_court, "ball": picto_ball,
+          "scales": picto_scales, "cloud": picto_cloud}
 
 
 # --- world map (rough lon/lat polygons, equirectangular) ------------------
@@ -323,10 +375,10 @@ def draw_map(d, x0, y0, x1, y1, pins):
         d.polygon(pts, fill=LAND, outline=(120, 110, 95))
     for num, lon, lat in pins:
         px, py = project(lon, lat, x0, y0, x1, y1)
-        r = 10
+        r = 9
         d.ellipse([px - r, py - r, px + r, py + r], fill=RED,
                   outline=WHITE, width=2)
-        d.text((px, py - 1), str(num), font=font(SANS_B, 12), fill=WHITE,
+        d.text((px, py - 1), str(num), font=font(SANS_B, 11), fill=WHITE,
                anchor="mm")
 
 
@@ -356,8 +408,8 @@ LEADS = [
 MEDIUMS = [
     dict(num=4, region="Middle East", field="Markets",
          kicker="OIL  •  HORMUZ", color=(127, 29, 29),
-         headline="OIL NEAR $96 ON HORMUZ", picto="tanker",
-         caption="Brent near a month high.",
+         headline="OIL TOPS $97 ON HORMUZ", picto="tanker",
+         caption="First weekly gain in a month.",
          tag="REPORTED", source="Reuters"),
     dict(num=5, region="Europe", field="Tech",
          kicker="MEDIA  •  CYBER", color=BLUE,
@@ -372,7 +424,7 @@ MEDIUMS = [
     dict(num=7, region="North America", field="Markets",
          kicker="BLACK FRIDAY", color=(146, 64, 14),
          headline="BLACK FRIDAY: $12.9BN", picto="bag",
-         caption="182.7m shoppers expected.",
+         caption="Stores busiest since 2019.",
          tag="REPORTED", source="Adobe / NRF"),
     dict(num=8, region="Global", field="Markets",
          kicker="CRYPTO", color=(146, 100, 0),
@@ -394,80 +446,106 @@ MEDIUMS = [
          headline="MECCA PACT SEALED", picto="flags",
          caption="Pact with Riyadh, Islamabad.",
          tag="OFFICIAL", source="Reuters"),
-    dict(num=12, region="Southeast Asia", field="Justice",
-         kicker="THE HAGUE  •  ICC", color=(27, 42, 74),
-         headline="DUTERTE TRIAL MONDAY", picto="court",
-         caption="Families travel to The Hague.",
-         tag="CONFIRMED", source="Reuters"),
-    dict(num=13, region="North America", field="Sport",
-         kicker="NFL", color=(21, 128, 61),
-         headline="BILLS BEAT CHIEFS 13–10", picto="ball",
-         caption="57-yard walk-off FG.",
-         tag="CONFIRMED", source="Reuters"),
+    dict(num=12, region="North America", field="Justice",
+         kicker="CANADA  •  BILL 21", color=(27, 42, 74),
+         headline="TOP COURT UPHOLDS BILL 21", picto="scales",
+         caption="Ban on symbols stands; one clause struck.",
+         tag="OFFICIAL", source="SCC / Reuters"),
+    dict(num=13, region="North America", field="Tech",
+         kicker="USA  •  CYBER", color=BLUE,
+         headline="CLOUD ONE HACKED", picto="cloud",
+         caption="Hackers breach Air Force cloud; scope unknown.",
+         tag="REPORTED", source="Reuters"),
 ]
 
-# one line each, numbered 14-32 (19 briefs)
+# one line each, numbered 14-45 (32 briefs)
 BRIEFS = [
     dict(num=14, region="North America", field="Markets",
-         text="US futures jump ahead of the half-day session."),
+         text="Wall St rallies in half-day: Dow +510, S&P +1.2%."),
     dict(num=15, region="Global", field="Markets",
          text="Gold +2.7%, silver +7.8% in a sharp rebound."),
     dict(num=16, region="North America", field="Markets",
          text="Dollar eyes 3rd monthly gain; Fed hike 99% priced."),
-    dict(num=17, region="South Asia", field="Markets",
+    dict(num=17, region="North America", field="Economy",
+         text="US trade deficit widens to $149.5bn in October."),
+    dict(num=18, region="South Asia", field="Markets",
          text="Sensex slips as Indian IT stocks pause their rally."),
-    dict(num=18, region="East Asia", field="Business",
+    dict(num=19, region="East Asia", field="Business",
          text="Meituan Q3 revenue $17.37bn, back in profit."),
-    dict(num=19, region="South Asia", field="Markets",
+    dict(num=20, region="South Asia", field="Markets",
          text="India defence stocks soar; BEML +15–17%."),
-    dict(num=20, region="East Asia", field="Economy",
+    dict(num=21, region="East Asia", field="Economy",
          text="Tokyo core inflation 2.9%, a 16-month high."),
-    dict(num=21, region="Europe", field="Tech",
+    dict(num=22, region="Europe", field="Politics",
+         text="De Cos chosen as next ECB chief, takes over Feb."),
+    dict(num=23, region="Europe", field="Trade",
+         text="EU envoy rejects US case for new tariffs."),
+    dict(num=24, region="East Asia", field="Tech",
+         text="Banned Nvidia Blackwell chips turn up in Shanghai."),
+    dict(num=25, region="Europe", field="Tech",
          text="SAP flags security incident; no data breach seen."),
-    dict(num=22, region="Global", field="Humanitarian",
+    dict(num=26, region="Europe", field="Tech",
+         text="Lloyds app outage hits thousands on Black Friday."),
+    dict(num=27, region="Europe", field="Tech",
+         text="UK benefits dept pulls services after cyber scare."),
+    dict(num=28, region="Global", field="Humanitarian",
          text="FAO/WFP: famine risk rising in 16 hunger hotspots."),
-    dict(num=23, region="South Asia", field="Health",
+    dict(num=29, region="South Asia", field="Health",
          text="Hetero near approval for generic HIV drug."),
-    dict(num=24, region="East Asia", field="Space",
+    dict(num=30, region="East Asia", field="Space",
          text="JAXA to recruit new astronauts from April 2027."),
-    dict(num=25, region="East Asia", field="Diplomacy",
+    dict(num=31, region="East Asia", field="Diplomacy",
          text="Seoul repatriates six North Koreans by sea."),
-    dict(num=26, region="East Asia", field="Conflict",
+    dict(num=32, region="East Asia", field="Conflict",
          text="China tests Taiwan landing tactics in drill."),
-    dict(num=27, region="Oceania", field="Diplomacy",
+    dict(num=33, region="Oceania", field="Diplomacy",
          text="Australia sanctions two over IRGC-linked arson."),
-    dict(num=28, region="Africa", field="Justice",
+    dict(num=34, region="Europe", field="Conflict",
+         text="Russia fires 155 drones at Ukraine overnight."),
+    dict(num=35, region="Europe", field="Diplomacy",
+         text="Zelenskyy warns Black Sea war hits food exports."),
+    dict(num=36, region="Latin America", field="Politics",
+         text="Venezuela to scrap law barring opposition for life."),
+    dict(num=37, region="Africa", field="Justice",
          text="Obado jailed 25 years for Sharon Otieno murder."),
-    dict(num=29, region="Africa", field="Transport",
+    dict(num=38, region="South Asia", field="Disaster",
+         text="Karachi collapse toll rises to 8, 10 still missing."),
+    dict(num=39, region="Africa", field="Transport",
          text="Blackout strands passengers at OR Tambo airport."),
-    dict(num=30, region="Europe", field="Politics",
-         text="Spain votes Sunday: what the parties propose."),
-    dict(num=31, region="North America", field="Justice",
-         text="Canada top court rules on Quebec Bill 21 today."),
-    dict(num=32, region="South Asia", field="Business",
+    dict(num=40, region="South Asia", field="Society",
+         text="Bangladesh wage unrest shuts 112 factories."),
+    dict(num=41, region="South Asia", field="Business",
          text="Brands shift $254m orders out of Bangladesh."),
+    dict(num=42, region="Europe", field="Politics",
+         text="Spain campaign ends; Sánchez vows to defy polls."),
+    dict(num=43, region="Southeast Asia", field="Justice",
+         text="Duterte ICC trial starts Monday in The Hague."),
+    dict(num=44, region="North America", field="Sport",
+         text="Bills beat Chiefs 13–10 on a 57-yard walk-off FG."),
+    dict(num=45, region="North America", field="Politics",
+         text="Strobe Talbott, Clinton-era diplomat, dies at 80."),
 ]
 
 # (UTC time, short label)
 TIMELINE = [
     ("00:30", "AFP cyberattack begins"),
     ("01:20", "Bills beat Chiefs"),
-    ("02:10", "NZ final count: hung"),
     ("04:06", "Niger attack reported"),
-    ("04:44", "Seoul repatriates 6"),
     ("06:32", "China stocks surge"),
-    ("07:08", "Bitcoin above $61k"),
-    ("08:53", "Meituan back in profit"),
+    ("09:40", "Lloyds app outage"),
+    ("13:34", "Cloud One breach out"),
+    ("14:45", "Bill 21 upheld"),
+    ("17:06", "Wall St rally"),
 ]
 
 # (big figure, label)
 NUMBERS = [
     ("+13.8%", "STAR 50 one-day gain"),
-    ("$96", "Brent, near month high"),
+    ("$97", "Brent, first weekly gain"),
     ("$12.9BN", "Black Friday forecast"),
     ("2.25°C", "Record temperature peak"),
     ("65/130", "NZ seats — one short"),
-    ("$61K", "Bitcoin reclaimed"),
+    ("$149.5BN", "US trade gap, October"),
 ]
 
 # (what, real date) — 2 columns x 3 rows
@@ -475,23 +553,23 @@ DATECHECK = [
     ("Kuwait drone attack", "Thu 26"),
     ("Thanksgiving storm", "Thu 26"),
     ("Hormuz tanker mines", "Thu 26"),
-    ("Bank of Korea hike", "Thu 26"),
-    ("UK migration 77,000", "Thu 26"),
-    ("Sanofi buys Insmed", "Tue 24"),
+    ("Cairo tanker fire, 31 dead", "Wed 25"),
+    ("Bangkok refinery blast", "Thu 26"),
+    ("Myanmar rejects ICJ orders", "Thu 26"),
 ]
 
 MAP_PINS = [
-    (1, 121.5, 31.2),    # Shanghai
-    (2, 4.4, 50.8),      # Brussels
-    (4, 56.5, 26.5),     # Strait of Hormuz
-    (5, 2.3, 48.9),      # Paris
-    (6, 174.8, -41.3),   # Wellington
-    (7, -74.0, 40.7),    # New York
-    (9, 121.6, 25.0),    # Taipei
-    (10, 2.5, 14.5),     # Sanam, Niger
-    (11, 32.9, 39.9),    # Ankara
-    (12, 4.3, 52.1),     # The Hague
-    (13, -78.7, 42.8),   # Orchard Park
+    (1, 121.5, 31.2),   # Shanghai
+    (2, 16.0, 57.0),    # Brussels (nudged NE: Paris pin sits close)
+    (4, 56.5, 26.5),    # Strait of Hormuz
+    (5, 0.0, 50.0),     # Paris (nudged W: Brussels pin sits close)
+    (6, 174.8, -41.3),  # Wellington
+    (7, -65.0, 37.0),   # New York (nudged E: Ottawa pin sits close)
+    (9, 133.0, 18.0),   # Taipei (nudged SE: Shanghai pin sits close)
+    (10, 2.5, 14.5),    # Sanam, Niger
+    (11, 32.9, 39.9),   # Ankara
+    (12, -78.0, 47.0),  # Ottawa (nudged W: New York pin sits close)
+    (13, -85.0, 32.0),  # Washington (nudged SW: Ottawa pin sits close)
 ]
 
 TAG_COLORS = {"CONFIRMED": (21, 128, 61), "REPORTED": (180, 120, 0),
@@ -518,29 +596,29 @@ def draw_lead(img, d, s, x, y, w, h):
     for line in s["headline"][:2]:
         d.text((x + 10, hy), line, font=font(SERIF_B, 28), fill=INK)
         hy += 33
-    PICTOS[s["picto"]](d, x + 10, y + 104, x + w - 10, y + 186)
-    d.rectangle([x + 10, y + 104, x + w - 10, y + 186], outline=INK)
+    PICTOS[s["picto"]](d, x + 10, y + 102, x + w - 10, y + 164)
+    d.rectangle([x + 10, y + 102, x + w - 10, y + 164], outline=INK)
     cap = wrap(s["caption"], font(SANS, 14), w - 20, d)
     if len(cap) > 2:
         print(f"WARNING: lead caption {len(cap)} lines: {s['kicker']}")
-    cy = y + 192
+    cy = y + 170
     for line in cap[:2]:
         d.text((x + 10, cy), line, font=font(SANS, 14), fill=MUTED)
-        cy += 18
-    tag_line(d, x + 10, y + h - 24, s["tag"], s["source"], 12)
+        cy += 17
+    tag_line(d, x + 10, y + h - 22, s["tag"], s["source"], 12)
 
 
 def draw_medium(img, d, s, x, y, w, h):
     d.rectangle([x, y, x + w, y + h], fill=WHITE, outline=INK, width=2)
     d.text((x + 8, y + 4), f"{s['num']}  {s['kicker']}",
            font=font(SANS_B, 10), fill=s["color"])
-    PICTOS[s["picto"]](d, x + 8, y + 20, x + w - 8, y + 62)
-    d.rectangle([x + 8, y + 20, x + w - 8, y + 62], outline=INK)
+    PICTOS[s["picto"]](d, x + 8, y + 18, x + w - 8, y + 54)
+    d.rectangle([x + 8, y + 18, x + w - 8, y + 54], outline=INK)
     lines = wrap(s["headline"], font(SERIF_B, 13), w - 16, d)
-    hy = y + 68
+    hy = y + 58
     for line in lines[:3]:
         d.text((x + 8, hy), line, font=font(SERIF_B, 13), fill=INK)
-        hy += 16
+        hy += 15
     cap = wrap(s["caption"], font(SANS, 11), w - 16, d)
     room = (y + h - 18) - (hy + 2)
     n_cap = max(0, min(2, room // 13))
@@ -557,7 +635,7 @@ REGION_COLORS = {
     "Middle East": (146, 64, 14), "Africa": (21, 128, 61),
     "North America": (15, 118, 110), "Oceania": (180, 120, 0),
     "South Asia": (180, 35, 24), "Southeast Asia": (107, 33, 168),
-    "Global": (58, 58, 58),
+    "Latin America": (194, 65, 12), "Global": (58, 58, 58),
 }
 
 
@@ -606,13 +684,15 @@ def build():
             d.text((tx, 188 + j * 14), line, font=font(SANS, 12),
                    fill=MUTED)
     d.line([20, 214, W - 20, 214], fill=INK, width=2)
-    # region tabs
+    # region tabs (short labels so all 10 regions fit in one row)
     counts = {}
     for s in all_stories:
         counts[s["region"]] = counts.get(s["region"], 0) + 1
+    tab_labels = {"North America": "N. AMERICA", "Southeast Asia": "SE ASIA",
+                  "Latin America": "LATIN AM.", "Middle East": "MIDEAST"}
     tab_x = 20
     for r in sorted(counts, key=lambda k: -counts[k]):
-        label = f"{r.upper()} {counts[r]}"
+        label = f"{tab_labels.get(r, r).upper()} {counts[r]}"
         w = d.textlength(label, font=font(SANS_B, 11)) + 16
         col = REGION_COLORS.get(r, MUTED)
         d.rectangle([tab_x, 220, tab_x + w, 240], fill=col)
@@ -620,57 +700,52 @@ def build():
                fill=WHITE)
         tab_x += w + 6
     # leads
-    lead_w, lead_h = 310, 252
+    lead_w, lead_h = 310, 232
     for i, s in enumerate(LEADS):
         draw_lead(img, d, s, 20 + i * (lead_w + 14), 248, lead_w, lead_h)
     # mediums: two rows of five
     med_w = (W - 40 - 4 * 10) // 5
-    med_h = 136
+    med_h = 124
     for i, s in enumerate(MEDIUMS):
         row, col = divmod(i, 5)
         draw_medium(img, d, s, 20 + col * (med_w + 10),
-                    508 + row * (med_h + 4), med_w, med_h)
+                    488 + row * (med_h + 4), med_w, med_h)
     # briefs (left) + map (right)
-    d.text((20, 792), "ALSO ON FRIDAY 27 NOVEMBER",
+    d.text((20, 748), "ALSO ON FRIDAY 27 NOVEMBER",
            font=font(SANS_B, 15), fill=INK)
-    d.line([20, 810, 660, 810], fill=INK, width=2)
+    d.line([20, 766, 660, 766], fill=INK, width=2)
     half = (len(BRIEFS) + 1) // 2
     for col in range(2):
         cx = 20 + col * 325
         for j, b in enumerate(BRIEFS[col * half:(col + 1) * half]):
-            by = 816 + j * 10.5
+            by = 772 + j * 10
             d.text((cx, by), f"{b['num']}.", font=font(SANS_B, 11),
                    fill=RED)
             d.text((cx + 26, by),
                    trunc(b["text"], font(SANS, 11), 295, d),
                    font=font(SANS, 11), fill=INK)
-    d.text((672, 792), "WHERE IT HAPPENED", font=font(SANS_B, 15),
+    d.text((672, 748), "WHERE IT HAPPENED", font=font(SANS_B, 15),
            fill=INK)
-    d.line([672, 810, W - 20, 810], fill=INK, width=2)
-    draw_map(d, 672, 816, W - 20, 922, MAP_PINS)
+    d.line([672, 766, W - 20, 766], fill=INK, width=2)
+    draw_map(d, 672, 772, W - 20, 936, MAP_PINS)
     # how-sure legend + date check
-    d.line([20, 928, W - 20, 928], fill=INK, width=2)
-    d.text((20, 932), "HOW SURE", font=font(SANS_B, 13), fill=INK)
-    d.text((20, 948), "OFFICIAL = on the record  •  REPORTED = wires / "
+    d.line([20, 940, W - 20, 940], fill=INK, width=2)
+    d.text((20, 944), "HOW SURE", font=font(SANS_B, 13), fill=INK)
+    d.text((20, 960), "OFFICIAL = on the record  •  REPORTED = wires / "
            "outlets  •  CLAIM = one side's account",
            font=font(SANS, 11), fill=MUTED)
-    d.text((580, 932), "DATE CHECK — NOT FROM TODAY",
+    d.text((580, 944), "DATE CHECK — NOT FROM TODAY",
            font=font(SANS_B, 13), fill=INK)
     for i, (what, when) in enumerate(DATECHECK):
         dx = 580 + (i // 3) * 220
-        dy = 946 + (i % 3) * 11
+        dy = 958 + (i % 3) * 11
         d.text((dx, dy), f"✗  {what}  ({when})", font=font(SANS, 10),
                fill=MUTED)
     # footer
-    d.line([20, 980, W - 20, 980], fill=INK, width=2)
-    d.text((W // 2, 986),
+    d.text((W // 2, 998),
            "Every story here happened, or was first reported, on Friday "
            "27 November 2026. Scenes are drawn illustrations, not "
            "photographs.",
-           font=font(SANS, 11), fill=MUTED, anchor="ma")
-    d.text((W // 2, 1001),
-           "Sources: Reuters, AP, AFP, BBC, Al Jazeera, Copernicus, "
-           "Morningstar, Barron's, Adobe, NRF. Drawn in code; no photos.",
            font=font(SANS, 11), fill=MUTED, anchor="ma")
     out = Path(__file__).resolve().parent / "entry.png"
     img.save(out, optimize=True, compress_level=9)
