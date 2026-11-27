@@ -1,35 +1,23 @@
-"""Entry for 27 November 2026: one front-page image of the day's news.
+"""Copy the finished 27 November front page to the grader's output folder.
 
-The finished page is drawn by draw_news.py and stored beside this file as
-entry.png. This program only moves that exact file to the place the grader
-reads it from. It uses nothing but the standard library, touches no network,
-and writes the same bytes on every run because the source file is fixed.
+draw_news.py renders entry.png (1024 by 1024 pixels, deterministic). This
+entrypoint only moves those exact bytes to MAKEFUN_OUTPUT_DIR, or /output
+when that variable is unset. Standard library only, no network access, and
+every run writes identical bytes because the source file never changes.
 """
 
 import os
 import shutil
 from pathlib import Path
 
-IMAGE_NAME = "entry.png"
-
-
-def source_image():
-    return Path(__file__).resolve().parent / IMAGE_NAME
-
-
-def output_directory():
-    wanted = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
-    folder = Path(wanted)
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
+ENTRY = Path(__file__).resolve().parent / "entry.png"
 
 
 def main():
-    source = source_image()
-    if not source.is_file():
-        raise FileNotFoundError(f"entry image is missing: {source}")
-    target = output_directory() / IMAGE_NAME
-    shutil.copyfile(source, target)
+    out_dir = Path(os.environ.get("MAKEFUN_OUTPUT_DIR", "/output"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    target = out_dir / "entry.png"
+    shutil.copyfile(ENTRY, target)
     return target
 
 
